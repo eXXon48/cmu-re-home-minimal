@@ -1,5 +1,5 @@
 name: cmu-re-home-minimal
-version: 0.1.0
+version: 0.1.1
 targetCMU: "74.00.324A"
 category: Skins
 description: "Home screen as a large clock with a row of entry buttons"

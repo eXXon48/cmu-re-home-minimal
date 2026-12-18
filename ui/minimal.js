@@ -26,9 +26,10 @@
       'a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37' +
       'c1 .608 2.296 .07 2.572 -1.065z"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/>'
   };
-  function svg(id, size) {
+  // the stroke colour goes into the SVG: Presto does not repaint currentColor when the parent's colour changes
+  function svg(id, size, color) {
     return '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" ' +
-      'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + ICONS[id] + "</svg>";
+      'stroke="' + (color || "currentColor") + '" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + ICONS[id] + "</svg>";
   }
   function el(parent, css) {
     var e = document.createElement("div");
@@ -44,8 +45,8 @@
 
   function paint(v) {
     for (var i = 0; i < v.icons.length; i++) {
-      var s = v.icons[i].style, on = i === focus;
-      s.color = on ? "#FFFFFF" : "#777777";
+      var s = v.icons[i].style, on = i === focus, c = on ? "#FFFFFF" : "#777777";
+      if (v.inks[i] !== c) { v.inks[i] = c; v.glyphs[i].innerHTML = svg(v.ctx.coins[i].id, 31, c); }
       s.borderColor = on ? v.pal.focus : "transparent";
       s.boxShadow = on ? "0 0 12px 1px " + v.pal.glow : "none";
     }
@@ -93,7 +94,7 @@
 
   RevisedHMI.layout(KEY, {
     mount: function (ctx) {
-      var v = { ctx: ctx, pal: ctx.palette || { focus: "#FFFFFF", glow: "#808080" }, icons: [], widget: null, down: -1 };
+      var v = { ctx: ctx, pal: ctx.palette || { focus: "#FFFFFF", glow: "#808080" }, icons: [], glyphs: [], inks: [], widget: null, down: -1 };
       v.root = el(ctx.root, "position:absolute; left:0px; top:0px; width:800px; height:452px; overflow:hidden; font-family:sans-serif");
       v.clock = el(v.root, CENTRED + "top:50px; color:#FFFFFF; font-size:141px; font-weight:400; line-height:160px; letter-spacing:2px");
       v.date = el(v.root, CENTRED + "top:220px; color:#888888; font-size:21px; line-height:26px");
@@ -103,10 +104,14 @@
         var ic = el(v.root, "position:absolute; left:" + (400 - ICON / 2 + (i - 2) * STEP) + "px; top:" + ICON_TOP + "px; width:" +
           (ICON - 2) + "px; height:" + (ICON - 2) + "px; border:1px solid transparent; border-radius:" + ICON / 2 + "px; line-height:0px");
         ic.mnIcon = i;
-        el(ic, "position:absolute; left:16px; top:16px").innerHTML = svg(ctx.coins[i].id, 31);
+        v.glyphs.push(el(ic, "position:absolute; left:16px; top:16px"));
         v.icons.push(ic);
       }
       v.name = el(v.root, CENTRED + "top:417px; color:#888888; font-size:14px");
+      // the big clock replaces the status-bar one; opacity, not visibility, so the clock still takes
+      // the taps of the stock clock-then-Home sequence
+      v.bar = document.querySelector(".StatusBarCtrlClock");
+      if (v.bar) { v.barOpacity = v.bar.style.opacity; v.bar.style.opacity = "0"; }
       view = v;
       tick(v);
       sync(v);
@@ -137,6 +142,7 @@
       view = null;
       if (!v) return;
       clearTimeout(v.clockT);
+      if (v.bar) v.bar.style.opacity = v.barOpacity;
       drop(v);
       v.root.removeEventListener("mousedown", v.onDown, false);
       v.root.removeEventListener("mouseup", v.onUp, false);

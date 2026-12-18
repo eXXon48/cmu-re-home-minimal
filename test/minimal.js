@@ -17,9 +17,9 @@ var PAL = { focus: "#00AA00", glow: "#005500" };
 var IDS = ["applications", "entertainment", "communication", "navigation", "settings"];
 
 function load() {
-  var reg = {}, homeFns = [], timers = {}, seq = 0;
+  var reg = {}, homeFns = [], timers = {}, seq = 0, bar = el("div");
   var ctx = {
-    document: { createElement: el },
+    document: { createElement: el, querySelector: function (q) { return q === ".StatusBarCtrlClock" ? bar : null; } },
     RevisedHMI: { layout: function (k, impl) { reg[k] = impl; }, on: function (n, fn) { if (n === "home") homeFns.push(fn); } },
     setTimeout: function (fn, ms) { timers[++seq] = { fn: fn, ms: ms }; return seq; },
     clearTimeout: function (id) { delete timers[id]; },
@@ -30,7 +30,7 @@ function load() {
   var impl = reg["cmu-re-home-minimal/minimal"];
   assert.ok(impl, "layout registered under its key");
   return {
-    impl: impl, timers: timers,
+    impl: impl, timers: timers, bar: bar,
     home: function () { homeFns.forEach(function (f) { f({}); }); },
     fire: function () { Object.keys(timers).forEach(function (id) { var t = timers[id]; delete timers[id]; t.fn(); }); }
   };
@@ -73,8 +73,8 @@ test("mount: clock, date, a row of five round icons, Communication focused", fun
   assert.deepStrictEqual(left, [169, 268, 367, 466, 565]);
   assert.strictEqual(focused(h), 2);
   assert.ok(icons(h)[2].style.boxShadow.indexOf("#005500") >= 0);
-  assert.strictEqual(icons(h)[2].style.color, "#FFFFFF");
-  assert.strictEqual(icons(h)[0].style.color, "#777777");
+  assert.ok(icons(h)[2].children[0].innerHTML.indexOf('stroke="#FFFFFF"') >= 0);
+  assert.ok(icons(h)[0].children[0].innerHTML.indexOf('stroke="#777777"') >= 0);
   assert.strictEqual(part(h, 8).textContent, "COMMUNICATION");
   assert.strictEqual(part(h, 2).style.display, "none", "no now-playing widget: no line");
 });
@@ -85,6 +85,10 @@ test("knob and tilt move with wrap, press opens, up is not consumed", function (
   L.impl.key("cw"); L.impl.key("rightStart"); L.impl.key("cw");
   assert.strictEqual(focused(h), 0);
   assert.strictEqual(part(h, 8).textContent, "APPLICATIONS");
+  // Presto does not repaint currentColor in inline SVG: the stroke colour is written into the glyph
+  var glyph = function (i) { return icons(h)[i].children[0].innerHTML; };
+  assert.ok(glyph(0).indexOf('stroke="#FFFFFF"') >= 0, "focused glyph is white");
+  assert.ok(glyph(2).indexOf('stroke="#777777"') >= 0, "the old focus turns grey");
   L.impl.key("ccw"); L.impl.key("leftStart");
   assert.strictEqual(focused(h), 3);
   assert.strictEqual(L.impl.key("selectStart"), true);
@@ -156,6 +160,16 @@ test("focus kept across mounts; no palette is a neutral frame", function () {
   h2.ctx.palette = null;
   L.impl.mount(h2.ctx);
   assert.strictEqual(icons(h2)[1].style.borderColor, "#FFFFFF");
+});
+
+test("the status-bar clock is hidden while mounted and still takes taps", function () {
+  var L = load(), h = host();
+  L.bar.style.opacity = "";
+  L.impl.mount(h.ctx);
+  assert.strictEqual(L.bar.style.opacity, "0");
+  assert.notStrictEqual(L.bar.style.visibility, "hidden");
+  L.impl.unmount();
+  assert.strictEqual(L.bar.style.opacity, "");
 });
 
 var failed = 0;
