@@ -100,11 +100,9 @@ check glyph_follows_focus "$(J 'icons().map(function (t) { return t.getElementsB
 K 78; K 78; K 78; check knob_ccw_wraps "$(J 'foc()')" 0
 K 78; check knob_wraps_to_last "$(J 'foc()')" 4
 
-# tap another icon: it focuses; tap again: it opens; Home again keeps the focus
-J 'tap(1); 0' >/dev/null; sleep 0.5
-check tap_focuses "$(J 'foc()')" 1
-J 'tap(1); 0' >/dev/null
-until_js 'framework.getCurrCtxtId() !== "HomeScreen"' 10 && pass tap_opens || fail tap_opens "still on Home"
+# tap another icon: it is focused at once and opens a moment later; Home again keeps the focus
+check tap_focuses_first "$(J 'tap(1); foc() + "/" + framework.getCurrCtxtId()')" 1/HomeScreen
+until_js 'framework.getCurrCtxtId() !== "HomeScreen"' 10 && pass tap_then_opens || fail tap_then_opens "still on Home"
 check status_clock_back_in_app "$(J 'document.querySelector(".StatusBarCtrlClock").style.opacity !== "0"')" true
 home || fail home_again "the layout did not come back"
 check focus_kept_after_app "$(J 'foc()')" 1

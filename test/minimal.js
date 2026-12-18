@@ -98,15 +98,17 @@ test("knob and tilt move with wrap, press opens, up is not consumed", function (
   assert.strictEqual(L.impl.key("goBack"), false);
 });
 
-test("tap: another icon focuses, the focused icon opens", function () {
+test("tap: another icon focuses, then opens; the focused icon opens at once", function () {
   var L = load(), h = host();
   L.impl.mount(h.ctx);
   var r = h.root.children[0], ic = icons(h);
   r.on.mousedown({ target: ic[4].children[0] }); r.on.mouseup({ target: ic[4] });
   assert.strictEqual(focused(h), 4);
-  assert.deepStrictEqual(h.opened, []);
-  r.on.mousedown({ target: ic[4] }); r.on.mouseup({ target: ic[4] });
+  assert.deepStrictEqual(h.opened, [], "highlight first");
+  L.fire();
   assert.deepStrictEqual(h.opened, ["settings"]);
+  r.on.mousedown({ target: ic[4] }); r.on.mouseup({ target: ic[4] });
+  assert.deepStrictEqual(h.opened, ["settings", "settings"]);
   r.on.mousedown({ target: ic[0] }); r.on.mouseup({ target: ic[1] });
   assert.strictEqual(focused(h), 4);
 });

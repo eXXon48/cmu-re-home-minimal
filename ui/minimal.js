@@ -4,7 +4,7 @@
  */
 (function () {
   var KEY = "cmu-re-home-minimal/minimal";
-  var CLOCK_MS = 10000;
+  var CLOCK_MS = 10000, OPEN_MS = 250;
   // the demo's 680 px screen scaled to 800, in the 800 x 452 layout root (screen y 32)
   var ICON = 66, STEP = 99, ICON_TOP = 342;
   var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -87,6 +87,12 @@
     v.widget = null;
   }
 
+  // a tap on another entry focuses it first, so the highlight shows, then opens it
+  function later(v, fn) {
+    clearTimeout(v.openT);
+    v.openT = setTimeout(function () { if (view === v) fn(); }, OPEN_MS);
+  }
+
   function iconAt(v, e) {
     for (var n = e; n && n !== v.root; n = n.parentNode) if (n.mnIcon !== undefined) return n.mnIcon;
     return -1;
@@ -122,7 +128,7 @@
         if (i < 0 || i !== v.down) return;
         v.down = -1;
         if (i === focus) ctx.coins[i].open();
-        else { focus = i; paint(v); }
+        else { focus = i; paint(v); later(v, function () { ctx.coins[i].open(); }); }
       };
       v.root.addEventListener("mousedown", v.onDown, false);
       v.root.addEventListener("mouseup", v.onUp, false);
@@ -142,6 +148,7 @@
       view = null;
       if (!v) return;
       clearTimeout(v.clockT);
+      clearTimeout(v.openT);
       if (v.bar) v.bar.style.opacity = v.barOpacity;
       drop(v);
       v.root.removeEventListener("mousedown", v.onDown, false);
