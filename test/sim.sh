@@ -27,7 +27,7 @@ store() { inbox node /opt/revised/preview/wsclient.js 2777 "{\"control\":\"store
 # page helpers, defined again before every expression (a restarted HMI forgets them)
 P='var R = document.querySelector(".MainMenuCtrlLayoutRoot"), mn = R && R.firstChild;
 function part(i) { return mn ? mn.childNodes[i] : null; }
-function icons() { return mn ? Array.prototype.slice.call(mn.childNodes, 3, 8) : []; }
+function icons() { return mn ? Array.prototype.slice.call(mn.childNodes, 2, 7) : []; }
 /* the focused icon = the one whose frame colour differs from the others */
 function foc() {
   var c = icons().map(function (t) { return getComputedStyle(t, null).borderTopColor; }), i;
@@ -88,13 +88,13 @@ until_js '!!mn && icons().length === 5' 20 || die "the layout did not mount"
 pass minimal_mounts
 
 check focus_starts_on_communication "$(J 'foc()')" 2
-check clock_shows_time "$(J '/^[0-9][0-9]:[0-9][0-9]$/.test(part(0).textContent)')" true
-until_js 'part(2).textContent.indexOf("Radio One") >= 0 && getComputedStyle(part(2), null).display !== "none"' 10   && pass now_playing_line || fail now_playing_line "$(J 'part(2).textContent')"
-check name_under_icons "$(J 'part(8).textContent.length > 0')" true
+check no_big_clock "$(J 'mn.childNodes.length')" 8
+until_js 'part(1).textContent.indexOf("Radio One") >= 0 && getComputedStyle(part(1), null).display !== "none"' 10   && pass now_playing_line || fail now_playing_line "$(J 'part(1).textContent')"
+check name_under_icons "$(J 'part(7).textContent.length > 0')" true
 # the SDK writes shots inside the previewed project (the skin): take it there, move it here
 "$sdk" preview shot .revised/home-minimal.png --json >/dev/null && mv "$skin/.revised/home-minimal.png" "$shots/minimal.png" || fail shot
 
-check status_clock_hidden "$(J 'document.querySelector(".StatusBarCtrlClock").style.opacity === "0"')" true
+check status_bar_untouched "$(J 'document.querySelector(".StatusBarCtrlClock").style.opacity')" ""
 K 77; check knob_cw "$(J 'foc()')" 3
 check glyph_follows_focus "$(J 'icons().map(function (t) { return t.getElementsByTagName("svg")[0].getAttribute("stroke"); }).join()')" "#777777,#777777,#777777,#FFFFFF,#777777"
 K 78; K 78; K 78; check knob_ccw_wraps "$(J 'foc()')" 0
@@ -103,7 +103,6 @@ K 78; check knob_wraps_to_last "$(J 'foc()')" 4
 # tap another icon: it is focused at once and opens a moment later; Home again keeps the focus
 check tap_focuses_first "$(J 'tap(1); foc() + "/" + framework.getCurrCtxtId()')" 1/HomeScreen
 until_js 'framework.getCurrCtxtId() !== "HomeScreen"' 10 && pass tap_then_opens || fail tap_then_opens "still on Home"
-check status_clock_back_in_app "$(J 'document.querySelector(".StatusBarCtrlClock").style.opacity !== "0"')" true
 home || fail home_again "the layout did not come back"
 check focus_kept_after_app "$(J 'foc()')" 1
 

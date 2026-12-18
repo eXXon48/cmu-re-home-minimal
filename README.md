@@ -1,9 +1,8 @@
 # cmu-re-home-minimal
 
-A Home screen layout for the Mazda Connect CMU150 head unit with the Revised skin. Home becomes a
-large clock with the date and one now-playing line, above a row of five round buttons for the
-main-menu entries; the focused entry's name is shown under the row. While the layout is shown,
-the status-bar clock is hidden (it still takes taps).
+A Home screen layout for the Mazda Connect CMU150 head unit with the Revised skin. Home becomes the
+date and one now-playing line, above a row of five round buttons for the main-menu entries; the
+focused entry's name is shown under the row. The time stays in the status bar.
 
 Requires the Revised skin with `revised-home` 2 or later. Only one Home layout can be installed at
 a time; removing it brings the drum back.

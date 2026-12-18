@@ -1,10 +1,10 @@
-/* Home layout "Minimal": a large clock with the date, one now-playing line, and the five main-menu
+/* Home layout "Minimal": the date, one now-playing line, and the five main-menu
  * entries as a row of round glyph buttons.
  * ES5 for the Opera 12 (Presto) HMI browser. No animation: a knob step restyles two buttons.
  */
 (function () {
   var KEY = "cmu-re-home-minimal/minimal";
-  var CLOCK_MS = 10000, OPEN_MS = 250;
+  var DATE_MS = 10000, OPEN_MS = 250;
   // the demo's 680 px screen scaled to 800, in the 800 x 452 layout root (screen y 32)
   var ICON = 66, STEP = 99, ICON_TOP = 342;
   var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -37,7 +37,6 @@
     parent.appendChild(e);
     return e;
   }
-  function pad(n) { return n < 10 ? "0" + n : "" + n; }
   var CENTRED = "position:absolute; left:0px; width:800px; text-align:center; white-space:nowrap; ";
 
   var focus = 2;   // Communication, the centre; kept across mounts
@@ -56,9 +55,8 @@
 
   function tick(v) {
     var d = new Date();
-    v.clock.textContent = pad(d.getHours()) + ":" + pad(d.getMinutes());
     v.date.textContent = DAYS[d.getDay()] + ", " + d.getDate() + " " + MONTHS[d.getMonth()];
-    v.clockT = setTimeout(function () { tick(v); }, CLOCK_MS);
+    v.dateT = setTimeout(function () { tick(v); }, DATE_MS);
   }
 
   // the now-playing line: the first entertainment widget with the line shape, while available
@@ -102,9 +100,8 @@
     mount: function (ctx) {
       var v = { ctx: ctx, pal: ctx.palette || { focus: "#FFFFFF", glow: "#808080" }, icons: [], glyphs: [], inks: [], widget: null, down: -1 };
       v.root = el(ctx.root, "position:absolute; left:0px; top:0px; width:800px; height:452px; overflow:hidden; font-family:sans-serif");
-      v.clock = el(v.root, CENTRED + "top:50px; color:#FFFFFF; font-size:141px; font-weight:400; line-height:160px; letter-spacing:2px");
-      v.date = el(v.root, CENTRED + "top:220px; color:#888888; font-size:21px; line-height:26px");
-      v.np = el(v.root, CENTRED + "top:257px; color:#666666; font-size:16px; line-height:20px; display:none");
+      v.date = el(v.root, CENTRED + "top:150px; color:#888888; font-size:21px; line-height:26px");
+      v.np = el(v.root, CENTRED + "top:187px; color:#666666; font-size:16px; line-height:20px; display:none");
       v.np.innerHTML = '<span style="position:relative; top:2px">' + svg("entertainment", 16) + "</span> ";
       for (var i = 0; i < 5; i++) {
         var ic = el(v.root, "position:absolute; left:" + (400 - ICON / 2 + (i - 2) * STEP) + "px; top:" + ICON_TOP + "px; width:" +
@@ -114,10 +111,6 @@
         v.icons.push(ic);
       }
       v.name = el(v.root, CENTRED + "top:417px; color:#888888; font-size:14px");
-      // the big clock replaces the status-bar one; opacity, not visibility, so the clock still takes
-      // the taps of the stock clock-then-Home sequence
-      v.bar = document.querySelector(".StatusBarCtrlClock");
-      if (v.bar) { v.barOpacity = v.bar.style.opacity; v.bar.style.opacity = "0"; }
       view = v;
       tick(v);
       sync(v);
@@ -147,9 +140,8 @@
       var v = view;
       view = null;
       if (!v) return;
-      clearTimeout(v.clockT);
+      clearTimeout(v.dateT);
       clearTimeout(v.openT);
-      if (v.bar) v.bar.style.opacity = v.barOpacity;
       drop(v);
       v.root.removeEventListener("mousedown", v.onDown, false);
       v.root.removeEventListener("mouseup", v.onUp, false);

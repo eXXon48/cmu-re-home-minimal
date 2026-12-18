@@ -53,9 +53,9 @@ function host(widgets) {
   };
   return h;
 }
-// root children: clock, date, now playing, five icons, name
+// root children: date, now playing, five icons, name (no clock: the status bar keeps its own)
 function part(h, i) { return h.root.children[0].children[i]; }
-function icons(h) { return h.root.children[0].children.slice(3, 8); }
+function icons(h) { return h.root.children[0].children.slice(2, 7); }
 function focused(h) {
   var f = icons(h).filter(function (t) { return t.style.borderColor === PAL.focus; });
   return f.length === 1 ? icons(h).indexOf(f[0]) : -1;
@@ -64,19 +64,19 @@ function focused(h) {
 var tests = [];
 function test(n, fn) { tests.push([n, fn]); }
 
-test("mount: clock, date, a row of five round icons, Communication focused", function () {
+test("mount: date, a row of five round icons, Communication focused, no clock", function () {
   var L = load(), h = host();
   L.impl.mount(h.ctx);
-  assert.ok(/^\d\d:\d\d$/.test(part(h, 0).textContent));
-  assert.ok(/^(Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day, \d{1,2} [A-Z][a-z]+$/.test(part(h, 1).textContent), part(h, 1).textContent);
+  assert.strictEqual(h.root.children[0].children.length, 8);
+  assert.ok(/^(Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day, \d{1,2} [A-Z][a-z]+$/.test(part(h, 0).textContent), part(h, 0).textContent);
   var left = icons(h).map(function (t) { return +t.style.cssText.match(/left:(\d+)px/)[1]; });
   assert.deepStrictEqual(left, [169, 268, 367, 466, 565]);
   assert.strictEqual(focused(h), 2);
   assert.ok(icons(h)[2].style.boxShadow.indexOf("#005500") >= 0);
   assert.ok(icons(h)[2].children[0].innerHTML.indexOf('stroke="#FFFFFF"') >= 0);
   assert.ok(icons(h)[0].children[0].innerHTML.indexOf('stroke="#777777"') >= 0);
-  assert.strictEqual(part(h, 8).textContent, "COMMUNICATION");
-  assert.strictEqual(part(h, 2).style.display, "none", "no now-playing widget: no line");
+  assert.strictEqual(part(h, 7).textContent, "COMMUNICATION");
+  assert.strictEqual(part(h, 1).style.display, "none", "no now-playing widget: no line");
 });
 
 test("knob and tilt move with wrap, press opens, up is not consumed", function () {
@@ -84,7 +84,7 @@ test("knob and tilt move with wrap, press opens, up is not consumed", function (
   L.impl.mount(h.ctx);
   L.impl.key("cw"); L.impl.key("rightStart"); L.impl.key("cw");
   assert.strictEqual(focused(h), 0);
-  assert.strictEqual(part(h, 8).textContent, "APPLICATIONS");
+  assert.strictEqual(part(h, 7).textContent, "APPLICATIONS");
   // Presto does not repaint currentColor in inline SVG: the stroke colour is written into the glyph
   var glyph = function (i) { return icons(h)[i].children[0].innerHTML; };
   assert.ok(glyph(0).indexOf('stroke="#FFFFFF"') >= 0, "focused glyph is white");
@@ -122,28 +122,28 @@ test("now-playing line from the entertainment line widget, follows availability"
   assert.deepStrictEqual(Object.keys(h.mounted), ["p/music"]);
   var m = h.mounted["p/music"];
   assert.strictEqual(m.shape, "line");
-  assert.strictEqual(m.el.parentNode, part(h, 2));
-  assert.strictEqual(part(h, 2).style.display, "block");
+  assert.strictEqual(m.el.parentNode, part(h, 1));
+  assert.strictEqual(part(h, 1).style.display, "block");
   m.fns.forEach(function (f) { f(false); });
-  assert.strictEqual(part(h, 2).style.display, "none");
+  assert.strictEqual(part(h, 1).style.display, "none");
   m.fns.forEach(function (f) { f(true); });
-  assert.strictEqual(part(h, 2).style.display, "block");
+  assert.strictEqual(part(h, 1).style.display, "block");
 });
 
-test("clock refresh, home re-sync, unmount cleanup", function () {
+test("date refresh, home re-sync, unmount cleanup", function () {
   var L = load(), h = host([]);
   L.impl.mount(h.ctx);
   part(h, 0).textContent = "";
   L.fire();
-  assert.ok(/^\d\d:\d\d$/.test(part(h, 0).textContent));
+  assert.ok(/day, /.test(part(h, 0).textContent));
   h.widgets.push({ key: "p/music", coin: "entertainment", sizes: ["line"] });
   L.home();
   assert.ok(h.mounted["p/music"]);
-  assert.strictEqual(part(h, 2).style.display, "block");
+  assert.strictEqual(part(h, 1).style.display, "block");
   h.widgets.length = 0;
   L.home();
   assert.strictEqual(h.mounted["p/music"].dead, true);
-  assert.strictEqual(part(h, 2).style.display, "none");
+  assert.strictEqual(part(h, 1).style.display, "none");
   h.widgets.push({ key: "p/music", coin: "entertainment", sizes: ["line"] });
   L.home();
   L.impl.unmount();
@@ -164,12 +164,12 @@ test("focus kept across mounts; no palette is a neutral frame", function () {
   assert.strictEqual(icons(h2)[1].style.borderColor, "#FFFFFF");
 });
 
-test("the status-bar clock is hidden while mounted and still takes taps", function () {
+test("the status bar is left alone", function () {
   var L = load(), h = host();
   L.bar.style.opacity = "";
   L.impl.mount(h.ctx);
-  assert.strictEqual(L.bar.style.opacity, "0");
-  assert.notStrictEqual(L.bar.style.visibility, "hidden");
+  assert.strictEqual(L.bar.style.opacity, "");
+  assert.strictEqual(L.bar.style.visibility || "", "");
   L.impl.unmount();
   assert.strictEqual(L.bar.style.opacity, "");
 });
