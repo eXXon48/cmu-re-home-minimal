@@ -1,0 +1,12 @@
+name: cmu-re-home-minimal
+version: 0.1.0
+targetCMU: "74.00.324A"
+category: Skins
+description: "Home screen as a large clock with a row of entry buttons"
+provides: "revised-home-layout"
+conflicts: "revised-home-layout"
+depends: "revised-home (>= 2)"
+layout:
+  id: minimal
+  title: "Minimal"
+  main: ui/minimal.js
