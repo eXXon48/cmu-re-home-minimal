@@ -1,5 +1,5 @@
 name: cmu-re-home-minimal
-version: 0.1.2
+version: 0.1.3
 targetCMU: "74.00.324A"
 category: Skins
 description: "Home screen as the date with a row of entry buttons"
