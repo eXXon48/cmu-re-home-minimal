@@ -115,7 +115,7 @@
       tick(v);
       sync(v);
       paint(v);
-      v.onDown = function (e) { v.down = iconAt(v, e.target); };
+      v.onDown = function (e) { clearTimeout(v.openT); v.down = iconAt(v, e.target); };
       v.onUp = function (e) {
         var i = iconAt(v, e.target);
         if (i < 0 || i !== v.down) return;
@@ -128,6 +128,7 @@
     },
     key: function (ev) {
       if (!view) return false;
+      clearTimeout(view.openT); // the focus may move: a tap's pending open is dropped
       switch (ev) {
         case "cw": case "rightStart": move(1); return true;
         case "ccw": case "leftStart": move(-1); return true;

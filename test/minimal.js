@@ -113,6 +113,20 @@ test("tap: another icon focuses, then opens; the focused icon opens at once", fu
   assert.strictEqual(focused(h), 4);
 });
 
+test("a knob turn or a new touch before the delayed open cancels it", function () {
+  var L = load(), h = host();
+  L.impl.mount(h.ctx);
+  var r = h.root.children[0], ic = icons(h);
+  r.on.mousedown({ target: ic[4] }); r.on.mouseup({ target: ic[4] });
+  L.impl.key("cw");
+  L.fire();
+  assert.deepStrictEqual(h.opened, [], "the focus moved on: nothing opens");
+  r.on.mousedown({ target: ic[2] }); r.on.mouseup({ target: ic[2] });
+  r.on.mousedown({ target: ic[0] });
+  L.fire();
+  assert.deepStrictEqual(h.opened, []);
+});
+
 test("now-playing line from the entertainment line widget, follows availability", function () {
   var L = load(), h = host([
     { key: "p/phone", coin: "communication", sizes: ["line"] },
